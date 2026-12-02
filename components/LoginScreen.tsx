@@ -64,6 +64,20 @@ export default function LoginScreen() {
             className="w-full mt-6 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
+
+          {process.env.NEXT_PUBLIC_OPS_EHS_URL && (
+            <>
+              <div className="flex items-center gap-3 my-4">
+                <div className="flex-1 h-px bg-slate-700" />
+                <span className="text-xs text-slate-500">or</span>
+                <div className="flex-1 h-px bg-slate-700" />
+              </div>
+              <a href="/api/auth/sso/start"
+                className="block w-full text-center border border-slate-600 hover:bg-slate-700/60 text-slate-200 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                Sign in with OpsE&amp;HSPro
+              </a>
+            </>
+          )}
         </form>
       </div>
     </div>

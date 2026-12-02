@@ -1,4 +1,5 @@
 import { getDb } from './db';
+import { randomBytes } from 'node:crypto';
 import { type InStatement } from '@libsql/client';
 import bcryptjs from 'bcryptjs';
 import { generateHydroAssets, generateHydroInventory } from './hydro-seed';
@@ -194,6 +195,26 @@ export async function getUserByUsername(username: string): Promise<DbUser | null
   const rs = await (await getDb()).execute({ sql: 'SELECT * FROM users WHERE username = ? AND active = 1', args: [username] });
   const row = rs.rows[0];
   return row ? (row as unknown as DbUser) : null;
+}
+
+// SSO needs to distinguish "no such user" (provision one) from "deactivated"
+// (refuse), so this lookup does not filter on active like getUserByUsername.
+export async function getUserByUsernameAnyStatus(username: string): Promise<DbUser | null> {
+  const rs = await (await getDb()).execute({ sql: 'SELECT * FROM users WHERE username = ?', args: [username] });
+  const row = rs.rows[0];
+  return row ? (row as unknown as DbUser) : null;
+}
+
+// First-time SSO sign-in: provision the account with an unguessable local
+// password (SSO users never use it). Plain INSERT — existing users must never
+// have their role or password touched by SSO.
+export async function createSsoUser(u: { username: string; display_name: string; role: string }): Promise<DbUser | null> {
+  const randomSecret = randomBytes(32).toString('hex');
+  await (await getDb()).execute({
+    sql: 'INSERT INTO users (username, password_hash, display_name, role, active, force_password_change) VALUES (?,?,?,?,1,0)',
+    args: [u.username, bcryptjs.hashSync(randomSecret, 12), u.display_name, u.role],
+  });
+  return getUserByUsernameAnyStatus(u.username);
 }
 
 export async function updateLastLogin(userId: number): Promise<void> {
