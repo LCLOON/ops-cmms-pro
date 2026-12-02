@@ -1,15 +1,23 @@
 'use client';
 
 import React from 'react';
-import { LayoutDashboard, Wrench, ClipboardList, CalendarCheck, Package, LogOut, Building2, ShoppingCart, ShieldCheck, FileText, HardHat, Search, BarChart3, Settings, Activity, Sparkles, CircleHelp, ListChecks, Target, GitBranch, Droplets } from 'lucide-react';
+import { LayoutDashboard, Wrench, ClipboardList, CalendarCheck, Package, LogOut, Building2, ShoppingCart, ShieldCheck, FileText, HardHat, Search, BarChart3, Settings, Activity, Sparkles, CircleHelp, ListChecks, Target, GitBranch, Droplets, Lock, UserCheck, ExternalLink } from 'lucide-react';
 import { useAuth } from './AuthContext';
+import { getSuiteLinks, SUITE_STORE_URL, type SuiteProductKey } from '@/lib/suite-links';
 
 type Page = 'dashboard' | 'assets' | 'criticality' | 'root-cause-analysis' | 'work-orders' | 'pm-schedule' | 'procedures' | 'inventory' | 'vendors' | 'purchase-orders' | 'compliance' | 'documents' | 'safety' | 'inspections' | 'reports' | 'admin' | 'testing' | 'oil-analysis' | 'advisor' | 'help';
 
 interface Props { active: Page; onNavigate: (p: Page) => void; mobileOpen?: boolean; onToggleMobile?: () => void; }
 
+const suiteIcons: Record<SuiteProductKey, React.ReactNode> = {
+  ehs: <HardHat className="w-5 h-5" />,
+  loto: <Lock className="w-5 h-5" />,
+  contractor: <UserCheck className="w-5 h-5" />,
+};
+
 export default function Sidebar({ active, onNavigate, mobileOpen, onToggleMobile }: Props) {
   const { user, logout } = useAuth();
+  const suite = getSuiteLinks();
 
   const items: { id: Page; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
@@ -52,6 +60,27 @@ export default function Sidebar({ active, onNavigate, mobileOpen, onToggleMobile
             {item.icon} {item.label}
           </button>
         ))}
+
+        <div className="pt-3">
+          <p className="px-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Suite</p>
+          {suite.map(product =>
+            product.status === 'active' ? (
+              <a key={product.key} href={product.url} target="_blank" rel="noopener noreferrer"
+                title={product.master ? `${product.description} Master platform — drives the suite.` : product.description}
+                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-colors">
+                {suiteIcons[product.key]} {product.name}
+                <ExternalLink className="w-3.5 h-3.5 ml-auto opacity-50" />
+              </a>
+            ) : (
+              <a key={product.key} href={SUITE_STORE_URL} target="_blank" rel="noopener noreferrer"
+                title={`${product.description} Not licensed yet — learn more.${product.master ? ' Master platform — drives the suite.' : ''}`}
+                className="w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-400 hover:bg-slate-800/40 transition-colors">
+                {suiteIcons[product.key]} {product.name}
+                <span className="ml-auto rounded-full border border-slate-700 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-500">Get</span>
+              </a>
+            ),
+          )}
+        </div>
       </nav>
       <div className="p-4 border-t border-slate-800">
         <button onClick={logout} className="w-full flex items-center gap-2 px-3 py-2 text-sm text-slate-400 hover:text-red-400 hover:bg-slate-800/50 rounded-lg transition-colors">
