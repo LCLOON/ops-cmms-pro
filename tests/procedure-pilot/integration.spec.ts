@@ -85,6 +85,12 @@ test('real publication and attachment preserve A, surface B, reject scope violat
     await expect(page.getByText(/Newer approved revision B available/)).toBeVisible();
     await cmmsDb.execute("UPDATE work_orders SET assigned_to='Different synthetic crew' WHERE id='PILOT-WO'");
     expect((await (await cmms.get('/api/work-orders/ehs-procedure?workOrderId=PILOT-WO')).json()).attachment.contextChanged).toBe(true);
+    const staleStart = await cmms.post('/api/work-orders/transition', { data: { id: 'PILOT-WO', status: 'in_progress' } });
+    expect(staleStart.status()).toBe(409);
+    expect(await staleStart.text()).toContain('reviewed against a different work scope');
+    expect((await cmmsDb.execute("SELECT status FROM work_orders WHERE id='PILOT-WO'")).rows[0].status).toBe('open');
+    await cmmsDb.execute("UPDATE work_orders SET assigned_to='Synthetic crew' WHERE id='PILOT-WO'");
+    expect((await (await cmms.get('/api/work-orders/ehs-procedure?workOrderId=PILOT-WO')).json()).attachment.contextChanged).toBe(false);
     await cmmsDb.execute("INSERT INTO wo_checklist_items(work_order_id,instruction) VALUES('PILOT-WO','Synthetic incomplete check')");
     expect((await cmms.post('/api/work-orders/transition', { data: { id: 'PILOT-WO', status: 'in_progress' } })).status()).toBe(200);
     expect((await cmms.post('/api/work-orders/transition', { data: { id: 'PILOT-WO', status: 'completed' } })).ok()).toBe(false);

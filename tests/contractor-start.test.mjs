@@ -89,7 +89,6 @@ test('a clear company does not excuse an unready job crew', async () => {
   const db = await fixture();
   const crewFetch = async (input) => {
     const requestId = new URL(String(input)).searchParams.get('requestId');
-    const jobRef = new URL(String(input)).searchParams.get('jobRef');
     return Response.json(evidence({
       requestId,
       jobWorkers: { ready: false, assigned: 1, acknowledged: 0, reasons: ['Alex Kim has not acknowledged this job'] },
